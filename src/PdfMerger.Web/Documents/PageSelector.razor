@@ -1,0 +1,60 @@
+@*
+    One button per page. A pressed button is a page that is kept, so screen readers announce
+    "Page 3, toggle button, pressed". A removed page is crossed out, so the state does not depend on the color.
+*@
+<div class="page-selector" id="@Id">
+    <div class="page-grid" role="group" aria-label="Pages of @Entry.FileName to keep">
+        @for (int pageNumber = 1; pageNumber <= Entry.PageCount; pageNumber++)
+        {
+            int currentPage = pageNumber;
+            bool isKept = Entry.IsPageSelected(currentPage);
+
+            <button type="button" class="@(isKept ? "button page-toggle" : "button page-toggle removed")"
+                    aria-label="Page @currentPage" aria-pressed="@(isKept ? "true" : "false")"
+                    title="@(isKept ? $"Leave out page {currentPage}" : $"Keep page {currentPage}")"
+                    @onclick="() => TogglePage(currentPage)">
+                @currentPage
+            </button>
+        }
+    </div>
+
+    <p class="page-selector-footer">
+        <span class="hint">Click a page to leave it out. Click it again to keep it.</span>
+
+        @* aria-disabled instead of disabled: a disabled button would lose the keyboard focus right after the click. *@
+        <button type="button" class="button small" aria-disabled="@(Entry.HasRemovedPages ? "false" : "true")"
+                @onclick="SelectAllPages">
+            keep all pages
+        </button>
+    </p>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public MergeEntry Entry { get; set; } = default!;
+
+    /// <summary>The ID of the panel, so the "pages" button can name it in aria-controls.</summary>
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    /// <summary>Gets a status message after every change.</summary>
+    [Parameter]
+    public EventCallback<string> OnChanged { get; set; }
+
+    private async Task TogglePage(int pageNumber)
+    {
+        Entry.TogglePage(pageNumber);
+        await OnChanged.InvokeAsync(StatusMessages.ForPageToggle(Entry, pageNumber));
+    }
+
+    private async Task SelectAllPages()
+    {
+        if (!Entry.HasRemovedPages)
+        {
+            return;
+        }
+
+        Entry.SelectAllPages();
+        await OnChanged.InvokeAsync(StatusMessages.ForSelectAllPages(Entry));
+    }
+}

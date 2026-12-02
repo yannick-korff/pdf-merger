@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="bunit" Version="2.15.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="PdfMerger.Core" />
+    <Using Include="PdfMerger.Core.Tests" />
+    <Using Include="PdfMerger.Web.Downloads" />
+    <Using Include="PdfMerger.Web.Messages" />
+  </ItemGroup>
+
+  <!-- The test PDFs are made by the same helper as in the tests of PdfMerger.Core. -->
+  <ItemGroup>
+    <Compile Include="..\PdfMerger.Core.Tests\TestPdfs.cs" Link="TestPdfs.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PdfMerger.Web\PdfMerger.Web.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,245 @@
+/*
+ * Only the parts of PDF Merger. Colors, font, cards, fields, buttons, messages and the touch rules
+ * come from the shared terminal style, which index.html loads before this file:
+ * https://yannick-korff.github.io/terminal-style/v1/terminal.css
+ *
+ * The rules here lie outside any cascade layer, so they win over the shared style.
+ * They only use the shared variables, so they follow a change of the colors in both themes.
+ * Fields must not get their own font here, see the README of the terminal style.
+ */
+
+/* ---------- Page layout ---------- */
+
+.page-header,
+.workspace,
+.page-footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+/*
+ * Two columns on a wide screen: the files on the left, the merge settings on the right.
+ * On a narrow screen, the merge card moves below the files.
+ */
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    align-items: start;
+}
+
+@media (min-width: 820px) {
+    .workspace {
+        grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    }
+
+    /* The merge card stays visible while a long list of files scrolls. */
+    .merge-card {
+        position: sticky;
+        top: 10px;
+    }
+}
+
+.summary {
+    margin: 4px 0 8px;
+}
+
+/* The status line below the drop zone looks like the output of a command. Screen readers skip the sign. */
+.files-card .message {
+    margin: 6px 0;
+}
+
+.files-card .message:not(:empty)::before {
+    content: "> ";
+    content: "> " / "";
+}
+
+/* ---------- Drop zone ---------- */
+
+/*
+ * The file field lies invisibly over the whole zone (see FileDropZone.razor).
+ * It catches clicks and dropped files, while the label below it shows the text.
+ */
+.drop-zone {
+    position: relative;
+    border: 1px dashed var(--control-border);
+    background: var(--background);
+}
+
+.drop-zone.drag-over,
+.drop-zone:hover {
+    border-color: var(--accent);
+    border-style: solid;
+    background: var(--highlight);
+}
+
+/* The field is invisible, so the zone shows its focus instead. */
+.drop-zone:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.drop-zone-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.drop-zone-text {
+    display: block;
+    padding: 22px 12px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.drop-zone-link {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+/* ---------- File list ---------- */
+
+.empty-list {
+    margin: 4px 0 0;
+}
+
+.empty-list:focus,
+.document-list:focus {
+    outline: none;
+}
+
+.document-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.document {
+    border-top: 1px dotted var(--line);
+    background: var(--card);
+}
+
+.document:last-child {
+    border-bottom: 1px dotted var(--line);
+}
+
+/* The entry that is dragged fades, and a line shows where it would land. */
+.document.dragging {
+    opacity: 0.45;
+}
+
+.document.drop-before {
+    box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.document.drop-after {
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.document-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 4px 2px;
+}
+
+.drag-handle {
+    color: var(--muted);
+    cursor: grab;
+    user-select: none;
+}
+
+.document-position {
+    min-width: 2.5ch;
+    color: var(--muted);
+    text-align: right;
+}
+
+/* A long name is shortened with "…". The whole name is in the tooltip. */
+.document-name {
+    flex: 1 1 12ch;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.document-pages {
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.document-actions {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+}
+
+/* ---------- Page selection ---------- */
+
+.page-selector {
+    padding: 2px 2px 8px calc(2.5ch + 26px);
+}
+
+/* The pages flow like words in a line, so a file with 300 pages still fits. */
+.page-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+/* A page is a shared .button. Only its size and the state "removed" are set here. */
+.page-toggle {
+    min-width: 4ch;
+    padding: 2px 4px;
+    text-align: center;
+}
+
+/* A removed page is crossed out and dashed, so it is clear without color. */
+.page-toggle.removed {
+    color: var(--muted);
+    border-style: dashed;
+    text-decoration: line-through;
+    background: var(--background);
+}
+
+.page-selector-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 6px 0 0;
+}
+
+.page-selector-footer .hint {
+    margin: 0;
+}
+
+/* ---------- Touch devices ---------- */
+
+/*
+ * The shared style already makes every button 44 px large. On touch screens, the order is changed
+ * with ↑ and ↓, because most mobile browsers do not support drag and drop of list entries.
+ */
+@media (hover: none) and (pointer: coarse) {
+    .page-grid {
+        gap: 6px;
+    }
+
+    .drag-handle {
+        display: none;
+    }
+
+    .page-selector {
+        padding-left: 2px;
+    }
+}

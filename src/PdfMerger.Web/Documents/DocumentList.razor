@@ -1,0 +1,225 @@
+@*
+    The files in the order of the merged file. The order can be changed in two ways:
+    by drag and drop with the mouse, or with the buttons ↑ and ↓, which also work with the keyboard and on phones.
+
+    @key keeps every entry with its own elements when the order changes. So a button that was
+    clicked keeps the keyboard focus, even when its entry moves to another position.
+*@
+@if (List.Count == 0)
+{
+    <p class="empty-list hint" tabindex="-1" @ref="focusFallback">No files yet. The chosen files appear here.</p>
+}
+else
+{
+    <ol class="document-list" aria-label="Files in the order of the merged file" tabindex="-1" @ref="focusFallback">
+        @foreach (MergeEntry entry in List.Entries)
+        {
+            MergeEntry currentEntry = entry;
+            int index = List.IndexOf(currentEntry);
+            bool showsPages = expandedEntryIds.Contains(currentEntry.Id);
+            string pagePanelId = $"pages-{currentEntry.Id}";
+
+            <li @key="currentEntry.Id" class="@EntryClass(index)" draggable="true"
+                @ondragstart="() => StartDrag(index)"
+                @ondragover="() => dropIndex = index" @ondragover:preventDefault="true"
+                @ondrop="() => DropOnAsync(index)" @ondrop:preventDefault="true"
+                @ondragend="EndDrag">
+                <div class="document-row">
+                    <span class="drag-handle" aria-hidden="true" title="Drag to change the order">⠿</span>
+                    <span class="document-position" aria-hidden="true">@(index + 1).</span>
+                    <span class="document-name" title="@currentEntry.FileName">@currentEntry.FileName</span>
+                    <span class="document-pages">@PageSummary(currentEntry)</span>
+
+                    <span class="document-actions">
+                        @* aria-disabled instead of disabled: a disabled button would lose the keyboard focus. *@
+                        <button type="button" class="button icon" title="Move up"
+                                aria-label="Move @currentEntry.FileName up"
+                                aria-disabled="@(List.IsFirst(currentEntry) ? "true" : "false")"
+                                @onclick="() => MoveUpAsync(currentEntry)">↑</button>
+                        <button type="button" class="button icon" title="Move down"
+                                aria-label="Move @currentEntry.FileName down"
+                                aria-disabled="@(List.IsLast(currentEntry) ? "true" : "false")"
+                                @onclick="() => MoveDownAsync(currentEntry)">↓</button>
+                        <button type="button" class="button small" title="Choose the pages to keep"
+                                aria-label="Pages of @currentEntry.FileName"
+                                aria-expanded="@(showsPages ? "true" : "false")" aria-controls="@pagePanelId"
+                                @onclick="() => TogglePages(currentEntry)">pages</button>
+                        <button type="button" class="button small" title="Remove from the list"
+                                aria-label="Remove @currentEntry.FileName"
+                                @ref="removeButtons[currentEntry.Id]"
+                                @onclick="() => RemoveAsync(currentEntry)">remove</button>
+                    </span>
+                </div>
+
+                @if (showsPages)
+                {
+                    <PageSelector Entry="currentEntry" Id="@pagePanelId" OnChanged="OnChanged" />
+                }
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public MergeList List { get; set; } = default!;
+
+    /// <summary>Gets a status message after every change, which the page shows and screen readers read out.</summary>
+    [Parameter]
+    public EventCallback<string> OnChanged { get; set; }
+
+    private readonly HashSet<int> expandedEntryIds = new();
+    private readonly Dictionary<int, ElementReference> removeButtons = new();
+    private ElementReference focusFallback;
+
+    // Drag and drop: the position of the dragged entry and of the entry below the mouse.
+    private int? dragIndex;
+    private int? dropIndex;
+
+    // After a removal, the focus moves to the next entry once it is drawn (see OnAfterRenderAsync).
+    private bool focusAfterRemoval;
+    private int? entryIdToFocus;
+
+    private static string PageSummary(MergeEntry entry)
+    {
+        if (entry.HasRemovedPages)
+        {
+            return $"{entry.SelectedPageCount} of {StatusMessages.Pages(entry.PageCount)}";
+        }
+
+        return StatusMessages.Pages(entry.PageCount);
+    }
+
+    /// <summary>
+    /// Marks the dragged entry and shows a line where it would land: below the target when it moves down,
+    /// above the target when it moves up. This matches <see cref="MergeList.Move"/>.
+    /// </summary>
+    private string EntryClass(int index)
+    {
+        if (index == dragIndex)
+        {
+            return "document dragging";
+        }
+
+        if (index != dropIndex || dragIndex is null)
+        {
+            return "document";
+        }
+
+        return index > dragIndex ? "document drop-after" : "document drop-before";
+    }
+
+    private void StartDrag(int index)
+    {
+        dragIndex = index;
+    }
+
+    private void EndDrag()
+    {
+        dragIndex = null;
+        dropIndex = null;
+    }
+
+    private async Task DropOnAsync(int targetIndex)
+    {
+        // Something else was dropped, for example a file from the desktop. Files are only added through the drop zone.
+        if (dragIndex is not int sourceIndex)
+        {
+            EndDrag();
+            return;
+        }
+
+        EndDrag();
+
+        if (sourceIndex == targetIndex)
+        {
+            return;
+        }
+
+        MergeEntry entry = List.Entries[sourceIndex];
+        List.Move(sourceIndex, targetIndex);
+        await AnnounceMoveAsync(entry);
+    }
+
+    private async Task MoveUpAsync(MergeEntry entry)
+    {
+        if (List.IsFirst(entry))
+        {
+            return;
+        }
+
+        List.MoveUp(entry);
+        await AnnounceMoveAsync(entry);
+    }
+
+    private async Task MoveDownAsync(MergeEntry entry)
+    {
+        if (List.IsLast(entry))
+        {
+            return;
+        }
+
+        List.MoveDown(entry);
+        await AnnounceMoveAsync(entry);
+    }
+
+    private async Task AnnounceMoveAsync(MergeEntry entry)
+    {
+        int position = List.IndexOf(entry) + 1;
+        await OnChanged.InvokeAsync(StatusMessages.ForMove(entry.FileName, position, List.Count));
+    }
+
+    private void TogglePages(MergeEntry entry)
+    {
+        if (!expandedEntryIds.Remove(entry.Id))
+        {
+            expandedEntryIds.Add(entry.Id);
+        }
+    }
+
+    private async Task RemoveAsync(MergeEntry entry)
+    {
+        int index = List.IndexOf(entry);
+
+        List.Remove(entry);
+        expandedEntryIds.Remove(entry.Id);
+        removeButtons.Remove(entry.Id);
+
+        entryIdToFocus = FindEntryIdNear(index);
+        focusAfterRemoval = true;
+
+        await OnChanged.InvokeAsync(StatusMessages.ForRemove(entry.FileName));
+    }
+
+    /// <summary>The entry that now has the position of the removed one, or the new last entry.</summary>
+    private int? FindEntryIdNear(int index)
+    {
+        if (List.Count == 0)
+        {
+            return null;
+        }
+
+        int nearestIndex = Math.Min(index, List.Count - 1);
+        return List.Entries[nearestIndex].Id;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusAfterRemoval)
+        {
+            return;
+        }
+
+        focusAfterRemoval = false;
+
+        // So the keyboard focus does not fall back to the start of the page and several files can be removed in a row.
+        if (entryIdToFocus is int id && removeButtons.TryGetValue(id, out ElementReference button))
+        {
+            await button.FocusAsync();
+        }
+        else
+        {
+            await focusFallback.FocusAsync();
+        }
+    }
+}

@@ -1,0 +1,146 @@
+@page "/"
+@inject FileDownloader Downloader
+
+<PageTitle>PDF Merger</PageTitle>
+
+<section class="card files-card" aria-labelledby="files-title">
+    <h2 id="files-title">Files</h2>
+    <p class="hint">
+        Choose the files, bring them into order and leave out the pages that are not needed.
+        Drag an entry or use ↑ and ↓ to change the order.
+    </p>
+
+    <FileDropZone OnFilesLoaded="AddLoadedFiles" />
+
+    @*
+        The status line is always on the page, also when it is empty. Screen readers only read out
+        changes of a status region that already existed before.
+    *@
+    <p class="@(statusIsError ? "message" : "message info")" role="status">@statusMessage</p>
+
+    <DocumentList List="mergeList" OnChanged="ShowStatus" />
+</section>
+
+<section class="card merge-card" aria-labelledby="merge-title">
+    <h2 id="merge-title">Merge</h2>
+    <p class="summary">@Summary</p>
+
+    <div class="input-row">
+        <label class="wide">
+            File name
+            <input type="text" @bind="fileName" placeholder="@OutputFileName.Default"
+                   autocomplete="off" spellcheck="false" />
+        </label>
+    </div>
+
+    <div class="button-row">
+        @*
+            The merge button stays enabled while merging, so it keeps the keyboard focus.
+            A second click is ignored instead. Without any page, there is nothing to merge, so it is disabled.
+        *@
+        <button type="button" class="button primary" disabled="@(!mergeList.CanMerge)"
+                aria-busy="@(isMerging ? "true" : "false")" @onclick="MergeAndDownloadAsync">
+            @(isMerging ? "merging …" : "merge and save")
+        </button>
+        <button type="button" class="button" disabled="@(mergeList.Count == 0)" @onclick="ClearList">
+            remove all
+        </button>
+    </div>
+</section>
+
+@code {
+    private readonly MergeList mergeList = new();
+    private string fileName = OutputFileName.Default;
+    private string statusMessage = "";
+    private bool statusIsError;
+    private bool isMerging;
+
+    private string Summary
+    {
+        get
+        {
+            if (mergeList.Count == 0)
+            {
+                return "Nothing to merge yet.";
+            }
+
+            string files = StatusMessages.Files(mergeList.Count);
+            int keptPages = mergeList.SelectedPageCount;
+            int allPages = mergeList.TotalPageCount;
+
+            if (keptPages == allPages)
+            {
+                return $"{files}, {StatusMessages.Pages(allPages)}";
+            }
+
+            return $"{files}, {keptPages} of {StatusMessages.Pages(allPages)}";
+        }
+    }
+
+    private void AddLoadedFiles(IReadOnlyList<PdfLoadResult> results)
+    {
+        foreach (PdfLoadResult result in results)
+        {
+            if (result.Pdf is not null)
+            {
+                mergeList.Add(result.Pdf);
+            }
+        }
+
+        bool anyFailed = results.Any(result => !result.Succeeded);
+        ShowStatus(StatusMessages.ForLoadedFiles(results), anyFailed);
+    }
+
+    private void ShowStatus(string message)
+    {
+        ShowStatus(message, isError: false);
+    }
+
+    private void ShowStatus(string message, bool isError)
+    {
+        statusMessage = message;
+        statusIsError = isError;
+    }
+
+    private void ClearList()
+    {
+        mergeList.Clear();
+        ShowStatus(StatusMessages.ForClear());
+    }
+
+    private async Task MergeAndDownloadAsync()
+    {
+        if (isMerging || !mergeList.CanMerge)
+        {
+            return;
+        }
+
+        isMerging = true;
+
+        // Merging runs on the only thread of the browser tab and blocks it for a moment.
+        // The short pause lets the browser draw "merging …" first.
+        await Task.Delay(1);
+
+        try
+        {
+            byte[] merged = DocumentMerger.Merge(mergeList);
+            string outputName = OutputFileName.Normalize(fileName);
+            fileName = outputName;
+
+            await Downloader.DownloadAsync(outputName, merged);
+            // A file whose pages are all left out is not counted, because nothing of it is in the merged file.
+            int mergedFileCount = mergeList.Entries.Count(entry => entry.SelectedPageCount > 0);
+            ShowStatus(StatusMessages.ForMerge(mergeList.SelectedPageCount, mergedFileCount, outputName));
+        }
+        catch (Exception)
+        {
+            // Every file was read once when it was added. If PDFsharp still fails while copying the pages,
+            // the user gets a message and the list stays as it is, instead of the error bar of Blazor.
+            ShowStatus(StatusMessages.ForMergeFailure(), isError: true);
+        }
+        finally
+        {
+            isMerging = false;
+        }
+    }
+}

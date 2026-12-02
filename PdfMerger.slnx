@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PdfMerger.Core/PdfMerger.Core.csproj" />
+    <Project Path="src/PdfMerger.Web/PdfMerger.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PdfMerger.Core.Tests/PdfMerger.Core.Tests.csproj" />
+    <Project Path="tests/PdfMerger.Web.Tests/PdfMerger.Web.Tests.csproj" />
+  </Folder>
+</Solution>

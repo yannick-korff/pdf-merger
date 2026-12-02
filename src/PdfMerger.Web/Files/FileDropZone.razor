@@ -1,0 +1,71 @@
+@*
+    The file field covers the whole zone, but is invisible. So a click anywhere into the zone opens
+    the file dialog, and files dropped onto the zone land directly in the field. Both work without JavaScript.
+    The label below the field gives it its name for screen readers, and the field keeps the keyboard focus.
+*@
+<div class="@ZoneClass"
+     @ondragenter="() => isDraggedOver = true"
+     @ondragleave="() => isDraggedOver = false"
+     @ondrop="() => isDraggedOver = false">
+    <InputFile id="file-input" class="drop-zone-input" OnChange="ReadFilesAsync" multiple
+               accept=".pdf,application/pdf" />
+    <label for="file-input" class="drop-zone-text">
+        @if (isReading)
+        {
+            <span>reading files …</span>
+        }
+        else
+        {
+            <span class="drop-zone-prompt">Drop PDF files here</span>
+            <span> or </span>
+            <span class="drop-zone-link">choose files</span>
+        }
+    </label>
+</div>
+
+@code {
+    /// <summary>Gets the result of every chosen file, the readable ones and the rejected ones.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<IReadOnlyList<PdfLoadResult>> OnFilesLoaded { get; set; }
+
+    private bool isDraggedOver;
+    private bool isReading;
+
+    private string ZoneClass => isDraggedOver ? "drop-zone drag-over" : "drop-zone";
+
+    private async Task ReadFilesAsync(InputFileChangeEventArgs arguments)
+    {
+        isDraggedOver = false;
+        isReading = true;
+
+        var results = new List<PdfLoadResult>();
+
+        // The number of files is not limited, because each file is limited in size.
+        foreach (IBrowserFile file in arguments.GetMultipleFiles(arguments.FileCount))
+        {
+            results.Add(await LoadAsync(file));
+        }
+
+        isReading = false;
+        await OnFilesLoaded.InvokeAsync(results);
+    }
+
+    private static async Task<PdfLoadResult> LoadAsync(IBrowserFile file)
+    {
+        if (file.Size > FileSizeLimits.MaximumBytes)
+        {
+            return PdfLoadResult.Failure(file.Name, PdfLoadError.TooLarge);
+        }
+
+        byte[] content = await ReadAllBytesAsync(file);
+        return PdfLoader.Load(file.Name, content);
+    }
+
+    private static async Task<byte[]> ReadAllBytesAsync(IBrowserFile file)
+    {
+        await using Stream stream = file.OpenReadStream(FileSizeLimits.MaximumBytes);
+        using var buffer = new MemoryStream((int)file.Size);
+        await stream.CopyToAsync(buffer);
+        return buffer.ToArray();
+    }
+}
