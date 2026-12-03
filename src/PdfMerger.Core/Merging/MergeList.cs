@@ -17,7 +17,6 @@ public sealed class MergeList
 
     public int TotalPageCount => entries.Sum(entry => entry.PageCount);
 
-    /// <summary>A merge needs at least one page. Files whose pages are all removed add nothing.</summary>
     public bool CanMerge => SelectedPageCount > 0;
 
     public MergeEntry Add(SourcePdf pdf)
@@ -38,7 +37,6 @@ public sealed class MergeList
         entries.Clear();
     }
 
-    /// <summary>The position of the entry, counted from 0.</summary>
     public int IndexOf(MergeEntry entry)
     {
         return entries.IndexOf(entry);
@@ -54,7 +52,6 @@ public sealed class MergeList
         return IndexOf(entry) == entries.Count - 1;
     }
 
-    /// <summary>Moves the entry one position up. The first entry stays where it is.</summary>
     public void MoveUp(MergeEntry entry)
     {
         int index = IndexOf(entry);
@@ -65,7 +62,6 @@ public sealed class MergeList
         }
     }
 
-    /// <summary>Moves the entry one position down. The last entry stays where it is.</summary>
     public void MoveDown(MergeEntry entry)
     {
         int index = IndexOf(entry);
@@ -77,9 +73,8 @@ public sealed class MergeList
     }
 
     /// <summary>
-    /// Moves an entry so that it ends up at the new position, for example after drag and drop.
-    /// Dropped on an entry further down, it lands behind that entry. Dropped on an entry further up,
-    /// it lands in front of it. So the moved entry always takes the place of the entry it was dropped on.
+    /// The moved entry takes the place of the entry at <paramref name="toIndex"/>: behind it when moved down,
+    /// in front of it when moved up.
     /// </summary>
     public void Move(int fromIndex, int toIndex)
     {

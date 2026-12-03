@@ -34,10 +34,7 @@
     </div>
 
     <div class="button-row">
-        @*
-            The merge button stays enabled while merging, so it keeps the keyboard focus.
-            A second click is ignored instead. Without any page, there is nothing to merge, so it is disabled.
-        *@
+        @* The button stays enabled while merging, so it keeps the keyboard focus. A second click is ignored. *@
         <button type="button" class="button primary" disabled="@(!mergeList.CanMerge)"
                 aria-busy="@(isMerging ? "true" : "false")" @onclick="MergeAndDownloadAsync">
             @(isMerging ? "merging …" : "merge and save")
@@ -128,9 +125,8 @@
             fileName = outputName;
 
             await Downloader.DownloadAsync(outputName, merged);
-            // A file whose pages are all left out is not counted, because nothing of it is in the merged file.
-            int mergedFileCount = mergeList.Entries.Count(entry => entry.SelectedPageCount > 0);
-            ShowStatus(StatusMessages.ForMerge(mergeList.SelectedPageCount, mergedFileCount, outputName));
+            int filesWithKeptPages = mergeList.Entries.Count(entry => entry.SelectedPageCount > 0);
+            ShowStatus(StatusMessages.ForMerge(mergeList.SelectedPageCount, filesWithKeptPages, outputName));
         }
         catch (Exception)
         {

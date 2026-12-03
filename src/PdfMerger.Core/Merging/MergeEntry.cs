@@ -30,7 +30,6 @@ public sealed class MergeEntry
 
     public bool HasRemovedPages => removedPages.Count > 0;
 
-    /// <summary>The page numbers that go into the merged file, in their original order.</summary>
     public IReadOnlyList<int> SelectedPageNumbers
     {
         get
@@ -55,7 +54,6 @@ public sealed class MergeEntry
         return !removedPages.Contains(pageNumber);
     }
 
-    /// <summary>Removes a selected page or brings back a removed one.</summary>
     public void TogglePage(int pageNumber)
     {
         CheckPageNumber(pageNumber);

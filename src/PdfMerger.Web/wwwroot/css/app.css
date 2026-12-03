@@ -19,10 +19,6 @@
     padding-right: 12px;
 }
 
-/*
- * Two columns on a wide screen: the files on the left, the merge settings on the right.
- * On a narrow screen, the merge card moves below the files.
- */
 .workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -130,7 +126,6 @@
     border-bottom: 1px dotted var(--line);
 }
 
-/* The entry that is dragged fades, and a line shows where it would land. */
 .document.dragging {
     opacity: 0.45;
 }
@@ -163,7 +158,6 @@
     text-align: right;
 }
 
-/* A long name is shortened with "…". The whole name is in the tooltip. */
 .document-name {
     flex: 1 1 12ch;
     min-width: 0;
@@ -189,14 +183,12 @@
     padding: 2px 2px 8px calc(2.5ch + 26px);
 }
 
-/* The pages flow like words in a line, so a file with 300 pages still fits. */
 .page-grid {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
 }
 
-/* A page is a shared .button. Only its size and the state "removed" are set here. */
 .page-toggle {
     min-width: 4ch;
     padding: 2px 4px;

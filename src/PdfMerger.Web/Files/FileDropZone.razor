@@ -24,7 +24,6 @@
 </div>
 
 @code {
-    /// <summary>Gets the result of every chosen file, the readable ones and the rejected ones.</summary>
     [Parameter, EditorRequired]
     public EventCallback<IReadOnlyList<PdfLoadResult>> OnFilesLoaded { get; set; }
 

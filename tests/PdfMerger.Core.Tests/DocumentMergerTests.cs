@@ -1,9 +1,5 @@
 namespace PdfMerger.Core.Tests;
 
-/// <summary>
-/// The tests read the widths of the merged pages. Each width tells from which file and which page
-/// a page comes (see <see cref="TestPdfs"/>), so the order of the pages can be checked exactly.
-/// </summary>
 public class DocumentMergerTests
 {
     private static MergeList CreateList(params int[] pageCounts)

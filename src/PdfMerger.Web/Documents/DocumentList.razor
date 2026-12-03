@@ -1,6 +1,5 @@
 @*
-    The files in the order of the merged file. The order can be changed in two ways:
-    by drag and drop with the mouse, or with the buttons ↑ and ↓, which also work with the keyboard and on phones.
+    Besides drag and drop, the buttons ↑ and ↓ change the order, because they also work with the keyboard and on phones.
 
     @key keeps every entry with its own elements when the order changes. So a button that was
     clicked keeps the keyboard focus, even when its entry moves to another position.
@@ -21,7 +20,7 @@ else
 
             <li @key="currentEntry.Id" class="@EntryClass(index)" draggable="true"
                 @ondragstart="() => StartDrag(index)"
-                @ondragover="() => dropIndex = index" @ondragover:preventDefault="true"
+                @ondragover="() => dropTargetIndex = index" @ondragover:preventDefault="true"
                 @ondrop="() => DropOnAsync(index)" @ondrop:preventDefault="true"
                 @ondragend="EndDrag">
                 <div class="document-row">
@@ -64,7 +63,7 @@ else
     [Parameter, EditorRequired]
     public MergeList List { get; set; } = default!;
 
-    /// <summary>Gets a status message after every change, which the page shows and screen readers read out.</summary>
+    /// <summary>Gets a status message after every change.</summary>
     [Parameter]
     public EventCallback<string> OnChanged { get; set; }
 
@@ -72,11 +71,9 @@ else
     private readonly Dictionary<int, ElementReference> removeButtons = new();
     private ElementReference focusFallback;
 
-    // Drag and drop: the position of the dragged entry and of the entry below the mouse.
-    private int? dragIndex;
-    private int? dropIndex;
+    private int? draggedIndex;
+    private int? dropTargetIndex;
 
-    // After a removal, the focus moves to the next entry once it is drawn (see OnAfterRenderAsync).
     private bool focusAfterRemoval;
     private int? entryIdToFocus;
 
@@ -96,34 +93,34 @@ else
     /// </summary>
     private string EntryClass(int index)
     {
-        if (index == dragIndex)
+        if (index == draggedIndex)
         {
             return "document dragging";
         }
 
-        if (index != dropIndex || dragIndex is null)
+        if (index != dropTargetIndex || draggedIndex is null)
         {
             return "document";
         }
 
-        return index > dragIndex ? "document drop-after" : "document drop-before";
+        return index > draggedIndex ? "document drop-after" : "document drop-before";
     }
 
     private void StartDrag(int index)
     {
-        dragIndex = index;
+        draggedIndex = index;
     }
 
     private void EndDrag()
     {
-        dragIndex = null;
-        dropIndex = null;
+        draggedIndex = null;
+        dropTargetIndex = null;
     }
 
     private async Task DropOnAsync(int targetIndex)
     {
         // Something else was dropped, for example a file from the desktop. Files are only added through the drop zone.
-        if (dragIndex is not int sourceIndex)
+        if (draggedIndex is not int sourceIndex)
         {
             EndDrag();
             return;

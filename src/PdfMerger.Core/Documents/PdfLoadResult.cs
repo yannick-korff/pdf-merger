@@ -15,7 +15,6 @@ public sealed class PdfLoadResult
 
     public string FileName { get; }
 
-    /// <summary>The PDF, or null if the file cannot be used.</summary>
     public SourcePdf? Pdf { get; }
 
     public PdfLoadError Error { get; }

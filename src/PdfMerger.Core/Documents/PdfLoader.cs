@@ -37,7 +37,6 @@ public static class PdfLoader
         return ReadPageCount(fileName, content);
     }
 
-    /// <summary>The position of the header, or -1 if the file has none.</summary>
     private static int FindHeader(byte[] content)
     {
         int searchLength = Math.Min(content.Length, HeaderSearchLength);
@@ -48,8 +47,6 @@ public static class PdfLoader
 
     private static PdfLoadResult ReadPageCount(string fileName, byte[] content)
     {
-        // PDFsharp asks for a password through this callback. The app never asks the user,
-        // so the callback only notes that a password was needed and stops the reading.
         bool passwordWasNeeded = false;
 
         void RefusePassword(PdfPasswordProviderArgs arguments)

@@ -28,7 +28,6 @@ public static class DocumentMerger
 
     private static void CopySelectedPages(MergeEntry entry, PdfDocument mergedDocument)
     {
-        // A file whose pages are all removed is not opened at all.
         if (entry.SelectedPageCount == 0)
         {
             return;

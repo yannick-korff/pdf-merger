@@ -3,10 +3,6 @@
  * Everything else, including reading the files and drag and drop in the list, is done in C#.
  */
 (function () {
-    /*
-     * Saves the merged file. C# hands over the bytes as a stream, the browser turns them into a Blob
-     * in its own memory and saves it through a temporary link. Nothing is sent to a server.
-     */
     async function downloadFile(fileName, streamReference) {
         const buffer = await streamReference.arrayBuffer();
         const blob = new Blob([buffer], { type: "application/pdf" });

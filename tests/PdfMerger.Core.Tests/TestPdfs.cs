@@ -79,7 +79,6 @@ public static class TestPdfs
         return fileNumber * 100 + pageNumber;
     }
 
-    /// <summary>The widths of all pages of a PDF, in the order of the pages.</summary>
     public static List<int> ReadPageWidths(byte[] content)
     {
         using var stream = new MemoryStream(content);
